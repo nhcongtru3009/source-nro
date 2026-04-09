@@ -3478,6 +3478,7 @@ public class Service implements IService {
         try {
             Server server = DragonBall.getInstance().getServer();
             Config config = server.getConfig();
+            logger.info("Sending server list to client: " + config.getListServers());
             Message ms = messageNotLogin(Cmd.CLIENT_INFO);
             FastDataOutputStream ds = ms.writer();
             ds.writeUTF(config.getListServers());
@@ -3487,6 +3488,7 @@ public class Service implements IService {
             ds.flush();
             sendMessage(ms);
             ms.cleanup();
+            logger.info("Server list sent successfully");
         } catch (Exception ex) {
             
             logger.error("failed!", ex);

@@ -19787,6 +19787,7 @@ public class Player {
     }
 
     public void enter() {
+        logger.info("Player " + this.name + " entering game...");
         Server server = DragonBall.getInstance().getServer();
         GameRepository.getInstance().player.setOnline(this.id, (byte) server.getConfig().getServerID(),
                 new Timestamp(System.currentTimeMillis()));
@@ -19848,6 +19849,7 @@ public class Player {
             }
         }
         boolean isFusion = false;
+        logger.info("Player " + this.name + " finished initial setup, continuing enter process...");
         for (ItemTime item : itemTimes) {
             if (item.id == 2) {
                 isFusion = true;
