@@ -664,13 +664,16 @@ public class Session implements ISession {
     public void enter() {
         lock.lock();
         try {
+            logger.info("Enter called for user: " + user.getUsername() + ", isEnter: " + isEnter);
             if (!isEnter) {
                 List<User> userList = SessionManager.findUserById(user.getId());
                 if (userList.isEmpty()) {
+                    logger.warn("User not found in session manager, disconnecting");
                     disconnect();
                     return;
                 }
                 if (userList.size() > 1) {
+                    logger.warn("Multiple sessions for user, disconnecting all");
                     for (User u : userList) {
                         u.getSession().disconnect();
                     }
@@ -678,13 +681,16 @@ public class Session implements ISession {
                     return;
                 }
                 if (userList.get(0).getSession() != this) {
+                    logger.warn("Session mismatch, disconnecting");
                     disconnect();
                     return;
                 }
                 if (socket == null || !socket.isConnected() || deviceInfo == null) {
+                    logger.warn("Socket or device info invalid");
                     return;
                 }
                 if (SessionManager.deviceInvalid(deviceInfo)) {
+                    logger.warn("Device invalid");
                     return;
                 }
                 isEnter = true;
@@ -693,6 +699,7 @@ public class Session implements ISession {
                 messageHandler.setChar(_player);
                 _player.setService(sv);
                 _player.setSession(this);
+                logger.info("Player entered game, calling player.enter()");
                 if (_player.currentNhiemVuBoMong != null && _player.currentNhiemVuBoMong.loaiNv == BoMongService.LOAI_DAT_SM) {
                     _player.checkBoMongDatSMAfterLogin();
                 }
@@ -704,6 +711,8 @@ public class Session implements ISession {
                     AutoReward.gI().checkAndReward(_player);
 
                 }, 3000);
+            } else {
+                logger.info("Already entered, skipping");
             }
         } finally {
             lock.unlock();
@@ -1267,9 +1276,11 @@ public class Session implements ISession {
                 }
                 this.user = us;
                 SessionManager.addUserLogin(username);
+                logger.info("Login successful for user: " + username + ", sending versions...");
                 sv.sendSmallVersion();
                 sv.sendBGSmallVersion();
                 sv.sendVersion();
+                logger.info("Versions sent for user: " + username);
 
                 String deviceName = MatrixChallengeManager.getDeviceName(device);
                 //System.err.println("Finishlogin for " + deviceName + " (Device: " + device + ")");
@@ -1289,12 +1300,17 @@ public class Session implements ISession {
             String name = ms.reader().readUTF();
             byte gender = ms.reader().readByte();
             short hair = ms.reader().readByte();
+            logger.info("Creating character: " + name + ", gender: " + gender);
             byte status = user.createChar(name, gender, hair);
             Service sv = (Service) this.service;
             if (status == 0) {
+                logger.info("Character created successfully, loading...");
                 if (loadChar()) {
+                    logger.info("Character loaded, entering game...");
                     enter();
                     checkOnTOP();
+                } else {
+                    logger.error("Failed to load character after creation");
                 }
             } else if (status == 1) {
                 sv.dialogMessage("Tên nhân vật từ 6 đến 15 ký tự.");
